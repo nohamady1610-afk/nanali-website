@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nohamady1610-afk.github.io/nanali-website/sitemap.xml
