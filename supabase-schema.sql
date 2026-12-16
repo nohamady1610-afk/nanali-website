@@ -1,3 +1,6 @@
+-- Nanali listings backend migration.
+-- Safe to rerun; preserves the existing 'expired' status for older rows.
+
 create table if not exists public.listings (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
@@ -6,16 +9,24 @@ create table if not exists public.listings (
   description text not null default '' check (char_length(description) <= 5000),
   city text not null check (char_length(city) between 1 and 100),
   price numeric(14, 2) check (price is null or price >= 0),
-  price_display text not null default '',
-  contact_phone text check (contact_phone is null or contact_phone ~ '^[+0-9() -]{7,25}$'),
-  image_urls text[] not null default '{}',
   currency text not null default 'EGP' check (currency ~ '^[A-Z]{3}$'),
-  source_url text check (source_url is null or char_length(source_url) <= 2048),
-  rights_confirmed boolean not null default false,
-  status text not null default 'pending_review' check (status in ('draft', 'pending_review', 'published', 'archived')),
+  status text not null default 'pending_review',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Add the fields required by the current website without removing existing data.
+alter table public.listings alter column price drop not null;
+alter table public.listings add column if not exists price_display text not null default '';
+alter table public.listings add column if not exists contact_phone text;
+alter table public.listings add column if not exists image_urls text[] not null default '{}';
+alter table public.listings add column if not exists source_url text;
+alter table public.listings add column if not exists rights_confirmed boolean not null default false;
+
+-- Keep the legacy 'expired' value and support the newer 'archived' state.
+alter table public.listings drop constraint if exists listings_status_check;
+alter table public.listings add constraint listings_status_check
+  check (status in ('draft', 'pending_review', 'published', 'expired', 'archived'));
 
 create index if not exists listings_public_category_city_idx
   on public.listings (category, city, created_at desc)
@@ -25,6 +36,17 @@ create index if not exists listings_owner_created_idx
 
 alter table public.listings enable row level security;
 
+-- Recreate the known listing policies so this migration is rerunnable.
+drop policy if exists "Anyone can read published listings" on public.listings;
+drop policy if exists "Owners can read their own listings" on public.listings;
+drop policy if exists "Owners can create their own listings" on public.listings;
+drop policy if exists "Owners can update their own listings" on public.listings;
+drop policy if exists "Owners can delete their own listings" on public.listings;
+drop policy if exists "Admins can manage all listings" on public.listings;
+drop policy if exists "Admins can view all listings" on public.listings;
+drop policy if exists "Admins can update any listing" on public.listings;
+drop policy if exists "Admins can delete any listing" on public.listings;
+
 create policy "Anyone can read published listings"
   on public.listings for select
   using (status = 'published');
@@ -33,9 +55,14 @@ create policy "Owners can read their own listings"
   on public.listings for select to authenticated
   using (auth.uid() = owner_id);
 
+-- New submissions require explicit rights confirmation and cannot self-publish.
 create policy "Owners can create their own listings"
   on public.listings for insert to authenticated
-  with check (auth.uid() = owner_id);
+  with check (
+    auth.uid() = owner_id
+    and rights_confirmed = true
+    and status in ('draft', 'pending_review')
+  );
 
 create policy "Owners can update their own listings"
   on public.listings for update to authenticated
@@ -46,28 +73,23 @@ create policy "Owners can delete their own listings"
   on public.listings for delete to authenticated
   using (auth.uid() = owner_id);
 
--- SQL grants allow the roles to call the table; RLS policies above still
--- decide which rows each role can read or change.
-grant select on table public.listings to anon, authenticated;
-grant insert, update, delete on table public.listings to authenticated;
+create policy "Admins can view all listings"
+  on public.listings for select to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
-create policy "Admins can manage all listings"
-  on public.listings for all to authenticated
+create policy "Admins can update any listing"
+  on public.listings for update to authenticated
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
--- Backward-compatible columns for an existing table.
-alter table public.listings alter column price drop not null;
-alter table public.listings add column if not exists price_display text not null default '';
-alter table public.listings add column if not exists contact_phone text;
-alter table public.listings add column if not exists image_urls text[] not null default '{}';
-alter table public.listings add column if not exists source_url text;
-alter table public.listings add column if not exists rights_confirmed boolean not null default false;
-alter table public.listings drop constraint if exists listings_status_check;
-alter table public.listings add constraint listings_status_check check (status in ('draft', 'pending_review', 'published', 'archived'));
+create policy "Admins can delete any listing"
+  on public.listings for delete to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
--- Authenticated owners cannot self-approve a listing by changing its status.
--- Admin changes made from the Supabase SQL dashboard have auth.uid() = NULL.
+grant select on table public.listings to anon, authenticated;
+grant insert, update, delete on table public.listings to authenticated;
+
+-- Owners cannot approve their own listing by changing its status.
 create or replace function public.prevent_owner_listing_status_change()
 returns trigger
 language plpgsql
@@ -89,27 +111,49 @@ create trigger listings_admin_status_only
 before update of status on public.listings
 for each row execute function public.prevent_owner_listing_status_change();
 
--- Public listing photos; uploads stay inside a user-specific folder.
+-- Published listing photos are public; each account can write only to its own folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('listing-images', 'listing-images', true, 5242880, array['image/jpeg','image/png','image/webp','image/avif'])
-on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = excluded.allowed_mime_types;
+on conflict (id) do update
+set public = true,
+    file_size_limit = 5242880,
+    allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "Public can view listing images" on storage.objects;
 drop policy if exists "Users upload own listing images" on storage.objects;
 drop policy if exists "Users update own listing images" on storage.objects;
 drop policy if exists "Users delete own listing images" on storage.objects;
-create policy "Public can view listing images" on storage.objects for select
+
+create policy "Public can view listing images"
+  on storage.objects for select
   using (bucket_id = 'listing-images');
-create policy "Users upload own listing images" on storage.objects for insert to authenticated
-  with check (bucket_id = 'listing-images' and (storage.foldername(name))[1] = auth.uid()::text);
-create policy "Users update own listing images" on storage.objects for update to authenticated
-  using (bucket_id = 'listing-images' and (storage.foldername(name))[1] = auth.uid()::text)
-  with check (bucket_id = 'listing-images' and (storage.foldername(name))[1] = auth.uid()::text);
-create policy "Users delete own listing images" on storage.objects for delete to authenticated
-  using (bucket_id = 'listing-images' and (storage.foldername(name))[1] = auth.uid()::text);
 
+create policy "Users upload own listing images"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'listing-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
 
--- Admin-only cleanup for listings older than the 21-day listing window.
+create policy "Users update own listing images"
+  on storage.objects for update to authenticated
+  using (
+    bucket_id = 'listing-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'listing-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+create policy "Users delete own listing images"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'listing-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- Admin-only cleanup. Schedule this function after deployment if automatic expiry is needed.
 create or replace function public.expire_old_listings()
 returns integer
 language plpgsql
