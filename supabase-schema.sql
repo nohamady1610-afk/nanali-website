@@ -25,6 +25,11 @@ create index if not exists listings_owner_created_idx
 
 alter table public.listings enable row level security;
 
+drop policy if exists "Anyone can read published listings" on public.listings;
+drop policy if exists "Owners can read their own listings" on public.listings;
+drop policy if exists "Owners can create their own listings" on public.listings;
+drop policy if exists "Owners can update their own listings" on public.listings;
+drop policy if exists "Owners can delete their own listings" on public.listings;
 create policy "Anyone can read published listings"
   on public.listings for select
   using (status = 'published');
@@ -58,6 +63,7 @@ alter table public.listings add column if not exists contact_phone text;
 alter table public.listings add column if not exists image_urls text[] not null default '{}';
 alter table public.listings add column if not exists source_url text;
 alter table public.listings add column if not exists rights_confirmed boolean not null default false;
+alter table public.listings alter column status set default 'pending_review';
 alter table public.listings drop constraint if exists listings_status_check;
 alter table public.listings add constraint listings_status_check check (status in ('draft', 'pending_review', 'published', 'archived'));
 
