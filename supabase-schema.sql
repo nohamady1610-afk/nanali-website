@@ -94,7 +94,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = ''
-as $$
+as $fn$
 begin
   if auth.uid() is not null
      and new.status is distinct from old.status
@@ -103,7 +103,7 @@ begin
   end if;
   return new;
 end;
-$$;
+$fn$;
 
 drop trigger if exists listings_admin_status_only on public.listings;
 create trigger listings_admin_status_only
@@ -173,7 +173,7 @@ begin
   get diagnostics archived_count = row_count;
   return archived_count;
 end;
-$$;
+$fn$;
 
 
 -- Named schedules are upserted when this migration is rerun.
