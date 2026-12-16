@@ -152,8 +152,7 @@ create policy "Users delete own listing images"
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
--- Install Supabase's supported Postgres job scheduler for automatic archiving.
-create extension if not exists pg_cron with schema pg_catalog;
+-- Enable the Supabase Cron extension in the Dashboard before applying this migration.
 
 -- Keep the scheduler routine in a schema not exposed through the public API.
 create schema if not exists private;
