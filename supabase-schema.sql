@@ -10,7 +10,9 @@ create table if not exists public.listings (
   contact_phone text check (contact_phone is null or contact_phone ~ '^[+0-9() -]{7,25}$'),
   image_urls text[] not null default '{}',
   currency text not null default 'EGP' check (currency ~ '^[A-Z]{3}$'),
-  status text not null default 'draft' check (status in ('draft', 'published', 'archived')),
+  source_url text check (source_url is null or char_length(source_url) <= 2048),
+  rights_confirmed boolean not null default false,
+  status text not null default 'pending_review' check (status in ('draft', 'pending_review', 'published', 'archived')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -54,6 +56,31 @@ alter table public.listings alter column price drop not null;
 alter table public.listings add column if not exists price_display text not null default '';
 alter table public.listings add column if not exists contact_phone text;
 alter table public.listings add column if not exists image_urls text[] not null default '{}';
+alter table public.listings add column if not exists source_url text;
+alter table public.listings add column if not exists rights_confirmed boolean not null default false;
+alter table public.listings drop constraint if exists listings_status_check;
+alter table public.listings add constraint listings_status_check check (status in ('draft', 'pending_review', 'published', 'archived'));
+
+-- Authenticated owners cannot self-approve a listing by changing its status.
+-- Admin changes made from the Supabase SQL dashboard have auth.uid() = NULL.
+create or replace function public.prevent_owner_listing_status_change()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and new.status is distinct from old.status then
+    raise exception 'Listing status changes require administrator review';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists listings_admin_status_only on public.listings;
+create trigger listings_admin_status_only
+before update of status on public.listings
+for each row execute function public.prevent_owner_listing_status_change();
 
 -- Public listing photos; uploads stay inside a user-specific folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
