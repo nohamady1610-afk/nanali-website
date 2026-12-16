@@ -87,8 +87,6 @@ create policy "Admins can delete any listing"
   on public.listings for delete to authenticated
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
-grant select on table public.listings to anon, authenticated;
-grant insert, update, delete on table public.listings to authenticated;
 
 -- Owners cannot approve their own listing by changing its status.
 create or replace function public.prevent_owner_listing_status_change()
@@ -161,9 +159,9 @@ create extension if not exists pg_cron with schema pg_catalog;
 create or replace function public.archive_expired_listings()
 returns integer
 language plpgsql
-security definer
+security invoker
 set search_path = ''
-as $$
+as $
 declare
   archived_count integer;
 begin
@@ -177,7 +175,6 @@ begin
 end;
 $$;
 
-revoke all on function public.archive_expired_listings() from public, anon, authenticated;
 
 -- Named schedules are upserted when this migration is rerun.
 select cron.schedule(
