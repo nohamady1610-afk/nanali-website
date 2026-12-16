@@ -156,7 +156,7 @@ create policy "Users delete own listing images"
 create extension if not exists pg_cron with schema pg_catalog;
 
 -- The scheduled worker uses this restricted function; browser roles cannot call it.
-create or replace function public.archive_expired_listings()
+create or replace function private.archive_expired_listings()
 returns integer
 language plpgsql
 security invoker
@@ -180,8 +180,9 @@ $fn$;
 select cron.schedule(
   'nanali-expire-listings',
   '*/15 * * * *',
-  'select public.archive_expired_listings();'
+  'select private.archive_expired_listings();'
 );
 
 -- Archive any already-expired published rows now.
-select public.archive_expired_listings();
+select private.archive_expired_listings();
+\ndrop function if exists public.archive_expired_listings();\n
