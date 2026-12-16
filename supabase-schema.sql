@@ -178,7 +178,6 @@ end;
 $$;
 
 revoke all on function public.archive_expired_listings() from public, anon, authenticated;
-grant execute on function public.archive_expired_listings() to postgres;
 
 -- Named schedules are upserted when this migration is rerun.
 select cron.schedule(
