@@ -1,23 +1,25 @@
 # Activate Nanali's Supabase backend
 
-The live website is connected to Supabase project `sqsdctvnihpkxowuujwx`. Public checks confirm email sign-up is enabled and published rows can be read. The Supabase dashboard currently reports the project as **Unhealthy** and shows **No migrations**, so database setup is not confirmed.
+The live website uses Supabase project `sqsdctvnihpkxowuujwx`. The dashboard currently reports **Healthy**, and the listings table and access policies already exist. It shows **No migrations**, meaning the current database setup is not tracked as a migration.
 
-## Migration contents
+## What the SQL migration changes
 
-`supabase-schema.sql` creates or updates the listings table; enables row-level security; lets visitors read only published listings; lets users manage their own listings; restricts approval and listing management to an admin role; configures the listing image bucket; and adds an admin-only 21-day expiration function. New listings enter `pending_review` until an admin approves them. The script is designed to be rerun.
+Review `supabase-schema.sql` before running it. It adds the missing `source_url` and `rights_confirmed` fields, keeps the existing `expired` status, adds `archived`, and preserves the current property/car/furniture/parts categories.
 
-Public image viewing is enabled because published listings need their photos to load. Upload, update, and delete policies restrict writes to the signed-in user's own folder.
+The migration replaces the named listing policies with equivalent owner and admin access rules, and restricts new submissions to the owner with rights confirmed and a `draft` or `pending_review` status. Users cannot approve their own listings. Visitors can read published listings and images; owners can write only to their own image folder.
 
-## Apply the migration
+Published listings become hidden from public queries exactly 21 days after creation. Supabase Cron runs an archive job every 15 minutes so the database status also changes to `archived`. The project's `pg_cron` extension is available but currently not enabled; the SQL migration enables it and installs the schedule.
 
-1. Open the Nanali project in Supabase and check why its status is unhealthy before proceeding.
-2. Review `supabase-schema.sql` in this repository branch.
-3. Paste and run it in SQL Editor. It updates database schema, storage bucket settings, and row-level-security policies.
-4. In Authentication → URL Configuration, set the Site URL and redirect URL to `https://nohamady1610-afk.github.io/nanali-website/`.
-5. In Authentication → Users, set `app_metadata` role to `admin` for the trusted administrator account. Do not set this in editable user metadata. Do not put service-role keys in the browser.
-6. Confirm email sign-up and a trusted SMTP provider. Email confirmation is currently enabled; configure SMTP before inviting users.
-7. Test with a new account: confirm email, sign in, submit a test listing, upload photos, approve it in `admin.html`, then verify it appears publicly. Remove test data afterward.
+## Apply and finish setup
+
+1. Open the Nanali project in Supabase and verify it still reports **Healthy**.
+2. Review `supabase-schema.sql`; running it changes schema and row-level and storage access policies, enables `pg_cron`, and creates a scheduled job.
+3. Run it in SQL Editor. Supabase's Cron system is built on `pg_cron`; see the [official Supabase Cron guide](https://supabase.com/docs/guides/cron) and [installation instructions](https://supabase.com/docs/guides/cron/install).
+4. In Authentication → URL Configuration, set Site URL and redirect URL to `https://nohamady1610-afk.github.io/nanali-website/`.
+5. In Authentication → Users, assign `app_metadata.role = admin` to the trusted administrator account. Do not use editable user metadata for admin access. Never put service-role keys in browser code.
+6. Email confirmation is enabled. Configure a trusted SMTP provider before inviting users.
+7. Test with a new account: confirm email, submit a listing, upload photos, approve it in `admin.html`, and confirm the public listing works. The Cron dashboard should show the `nanali-expire-listings` job. Remove test data afterward.
 
 ## Domain
 
-The current deployment uses GitHub Pages. To use `nanaly.com` or `nanaly.org`, register/own the chosen domain and configure it in GitHub Pages and Supabase redirect settings. Neither domain's ownership or availability has been confirmed.
+The current site is hosted on GitHub Pages. To use `nanaly.com` or `nanaly.org`, register/own the domain and configure it in GitHub Pages and Supabase redirects. Domain ownership and availability have not been confirmed.
