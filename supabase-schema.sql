@@ -155,13 +155,15 @@ create policy "Users delete own listing images"
 -- Install Supabase's supported Postgres job scheduler for automatic archiving.
 create extension if not exists pg_cron with schema pg_catalog;
 
--- The scheduled worker uses this restricted function; browser roles cannot call it.
+-- Keep the scheduler routine in a schema not exposed through the public API.
+create schema if not exists private;
+
 create or replace function private.archive_expired_listings()
 returns integer
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $fn$
 declare
   archived_count integer;
 begin
@@ -175,7 +177,6 @@ begin
 end;
 $fn$;
 
-
 -- Named schedules are upserted when this migration is rerun.
 select cron.schedule(
   'nanali-expire-listings',
@@ -183,6 +184,8 @@ select cron.schedule(
   'select private.archive_expired_listings();'
 );
 
+-- Remove the earlier public-schema routine after the cron job points to private.
+drop function if exists public.archive_expired_listings();
+
 -- Archive any already-expired published rows now.
 select private.archive_expired_listings();
-\ndrop function if exists public.archive_expired_listings();\n
