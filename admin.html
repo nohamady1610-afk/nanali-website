@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f8f3">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الإدارة | نانالي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#172d29;--muted:#6a7870;--green:#1f6b50;--green2:#2d8061;--mint:#dff0e6;
+  --cream:#f6f8f3;--line:#e4e9e2;--white:#fff;--amber:#b86f24;--amber-bg:#fff5e6;
+  --red:#b83b3b;--red-bg:#fdecec;--shadow:0 16px 45px #173b2b0e
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:'IBM Plex Sans Arabic','DM Sans',sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.wrap{width:min(1200px,calc(100% - 36px));margin:auto}
+.top{height:76px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:700;color:var(--ink);text-decoration:none}
+.mark{width:38px;height:38px;border-radius:12px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:18px}
+.badge-admin{background:var(--mint);color:var(--green);font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--white);color:var(--ink);border-radius:11px;padding:9px 14px;font-size:13px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:#c9d5cb}
+.btn-primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn-primary:hover{background:var(--green2)}
+.btn-danger{background:var(--red-bg);border-color:#f3c8c8;color:var(--red)}
+.btn-amber{background:var(--amber-bg);border-color:#f2d8b3;color:var(--amber)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+.login-shell{max-width:440px;margin:56px auto;background:var(--white);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:var(--shadow)}
+.login-shell h1{margin:0 0 8px;font-size:24px}
+.login-shell p{margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.7}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field label{font-size:13px;font-weight:600}
+.field input,.toolbar input,.toolbar select{padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--white);color:var(--ink);outline:none}
+.field input:focus,.toolbar input:focus,.toolbar select:focus{border-color:var(--green);box-shadow:0 0 0 3px #1f6b5018}
+.status-msg{margin-top:12px;font-size:13px;line-height:1.6;color:var(--amber)}
+.status-msg.ok{color:var(--green)}
+.status-msg.err{color:var(--red)}
+
+.dash-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0 22px}
+.dash-head h1{margin:0 0 4px;font-size:28px}
+.dash-head p{margin:0;color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 6px 24px #173b2b06}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.stat strong{font-size:28px;color:var(--ink)}
+.stat.green strong{color:var(--green)}
+.stat.amber strong{color:var(--amber)}
+
+.panel{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow);margin-bottom:44px}
+.toolbar{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:10px;margin-bottom:16px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+[dir=ltr] th,[dir=ltr] td{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+.item-cell{display:flex;align-items:center;gap:10px;min-width:220px}
+.thumb{width:52px;height:40px;border-radius:9px;object-fit:cover;background:#e8eee9;flex-shrink:0}
+.item-title{font-weight:700;margin-bottom:2px}
+.item-sub{color:var(--muted);font-size:12px}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill.published{background:var(--mint);color:var(--green)}
+.pill.expired{background:var(--red-bg);color:var(--red)}
+.pill.pending_review{background:var(--amber-bg);color:var(--amber)}
+.pill.draft{background:#eef1ee;color:var(--muted)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.row-actions button{padding:6px 10px;border-radius:8px;font-size:12px}
+.empty{text-align:center;padding:34px 16px;color:var(--muted)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,16px);background:#173d30;color:#fff;padding:11px 18px;border-radius:11px;opacity:0;transition:.25s;font-size:13px;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:900px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .toolbar{grid-template-columns:1fr 1fr}
+}
+@media(max-width:540px){
+  .stats{grid-template-columns:1fr}
+  .toolbar{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./">
+      <span class="mark">ن</span>
+      <span data-i="brand">نانالي</span>
+      <span class="badge-admin" data-i="adminBadge">لوحة الإدارة</span>
+    </a>
+    <div class="top-actions">
+      <button class="btn" id="langBtn" type="button">EN</button>
+      <a class="btn" href="./" data-i="backSite">العودة للموقع</a>
+      <button class="btn btn-danger" id="logoutBtn" type="button" hidden data-i="logout">تسجيل الخروج</button>
+    </div>
+  </header>
+
+  <section id="loginView" class="login-shell">
+    <h1 data-i="loginTitle">دخول الإدارة</h1>
+    <p data-i="loginSub">سجّل الدخول بحساب الأدمن المصرّح له لإدارة الإعلانات ومراجعة الصلاحية.</p>
+    <form id="loginForm">
+      <div class="field">
+        <label for="email" data-i="email">البريد الإلكتروني</label>
+        <input id="email" type="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password" data-i="password">كلمة المرور</label>
+        <input id="password" type="password" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" type="submit" id="loginSubmit" data-i="signin">تسجيل الدخول</button>
+      <div id="loginStatus" class="status-msg" role="status"></div>
+    </form>
+  </section>
+
+  <main id="dashView" hidden>
+    <div class="dash-head">
+      <div>
+        <h1 data-i="dashTitle">إدارة إعلانات نانالي</h1>
+        <p id="adminIdentity"></p>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-amber" id="expireNowBtn" type="button" data-i="expireBtn">إنهاء الإعلانات المتجاوزة ٣ أسابيع</button>
+        <button class="btn btn-primary" id="refreshBtn" type="button" data-i="refreshBtn">تحديث البيانات</button>
+      </div>
+    </div>
+
+    <section class="stats">
+      <article class="stat"><small data-i="statTotal">إجمالي الإعلانات</small><strong id="statTotal">0</strong></article>
+      <article class="stat green"><small data-i="statActive">نشط حاليًا</small><strong id="statActive">0</strong></article>
+      <article class="stat amber"><small data-i="statExpiring">ينتهي خلال ٥ أيام</small><strong id="statExpiring">0</strong></article>
+      <article class="stat"><small data-i="statExpired">منتهي الصلاحية</small><strong id="statExpired">0</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <input id="qInput" type="search" data-ph="searchPh" placeholder="ابحث بالعنوان، المدينة، أو رقم الهاتف...">
+        <select id="catFilter">
+          <option value="all" data-i="allCats">كل الفئات</option>
+          <option value="property" data-i="property">عقارات</option>
+          <option value="car" data-i="car">سيارات</option>
+          <option value="furniture" data-i="furniture">أثاث</option>
+          <option value="parts" data-i="parts">قطع غيار سيارات</option>
+        </select>
+        <select id="statusFilter">
+          <option value="all" data-i="allStatuses">كل الحالات</option>
+          <option value="published" data-i="published">منشور</option>
+          <option value="pending_review" data-i="pending_review">بانتظار المراجعة</option>
+          <option value="draft" data-i="draft">مخفي / مسودة</option>
+          <option value="expired" data-i="expired">منتهي الصلاحية</option>
+        </select>
+        <button class="btn" id="clearFilters" type="button" data-i="resetFilters">مسح الفلاتر</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i="colListing">الإعلان</th>
+              <th data-i="colCategory">الفئة</th>
+              <th data-i="colPrice">السعر</th>
+              <th data-i="colValidity">الصلاحية (٣ أسابيع)</th>
+              <th data-i="colStatus">الحالة</th>
+              <th data-i="colActions">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="rowsBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty" hidden data-i="empty">لا توجد إعلانات مطابقة.</div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://sqsdctvnihpkxowuujwx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_E6a71E3tsHk-HOLdWDuYXA_3kNsaBIl';
+const LISTING_DURATION_MS = 21 * 24 * 60 * 60 * 1000;
+const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const tr = {
+  ar: {
+    brand:'نانالي', adminBadge:'لوحة الإدارة', backSite:'العودة للموقع', logout:'تسجيل الخروج',
+    loginTitle:'دخول الإدارة', loginSub:'سجّل الدخول بحساب الأدمن المصرّح له لإدارة الإعلانات ومراجعة الصلاحية.',
+    email:'البريد الإلكتروني', password:'كلمة المرور', signin:'تسجيل الدخول',
+    dashTitle:'إدارة إعلانات نانالي', expireBtn:'إنهاء الإعلانات المتجاوزة ٣ أسابيع', refreshBtn:'تحديث البيانات',
+    statTotal:'إجمالي الإعلانات', statActive:'نشط حاليًا', statExpiring:'ينتهي خلال ٥ أيام', statExpired:'منتهي الصلاحية',
+    searchPh:'ابحث بالعنوان، المدينة، أو رقم الهاتف...', allCats:'كل الفئات',
+    property:'عقارات', car:'سيارات', furniture:'أثاث', parts:'قطع غيار سيارات',
+    allStatuses:'كل الحالات', published:'منشور', pending_review:'بانتظار المراجعة', draft:'مخفي / مسودة', expired:'منتهي الصلاحية',
+    resetFilters:'مسح الفلاتر', colListing:'الإعلان', colCategory:'الفئة', colPrice:'السعر', colValidity:'الصلاحية (٣ أسابيع)', colStatus:'الحالة', colActions:'إجراءات',
+    empty:'لا توجد إعلانات مطابقة.', notAdmin:'هذا الحساب لا يملك صلاحية الإدارة (admin).',
+    publish:'نشر', hide:'إخفاء', renew:'تجديد ٣ أسابيع', del:'حذف', confirmDel:'هل تريد حذف هذا الإعلان نهائيًا؟',
+    daysLeft:(d)=>`متبقي ${d} يوم`, expiredLabel:'منتهي'
+  },
+  en: {
+    brand:'Nanali', adminBadge:'Admin Panel', backSite:'Back to site', logout:'Sign out',
+    loginTitle:'Admin Sign In', loginSub:'Sign in with an authorized admin account to manage listings and expiration.',
+    email:'Email address', password:'Password', signin:'Sign in',
+    dashTitle:'Manage Nanali Listings', expireBtn:'Expire ads past 3 weeks', refreshBtn:'Refresh',
+    statTotal:'Total listings', statActive:'Active now', statExpiring:'Expiring in 5 days', statExpired:'Expired',
+    searchPh:'Search by title, city, or phone...', allCats:'All categories',
+    property:'Real estate', car:'Cars', furniture:'Furniture', parts:'Car spare parts',
+    allStatuses:'All statuses', published:'Published', pending_review:'Pending review', draft:'Hidden / Draft', expired:'Expired',
+    resetFilters:'Reset', colListing:'Listing', colCategory:'Category', colPrice:'Price', colValidity:'Validity (3 weeks)', colStatus:'Status', colActions:'Actions',
+    empty:'No matching listings.', notAdmin:'This account does not have admin privileges.',
+    publish:'Publish', hide:'Hide', renew:'Renew 3 weeks', del:'Delete', confirmDel:'Permanently delete this listing?',
+    daysLeft:(d)=>`${d}d left`, expiredLabel:'Expired'
+  }
+};
+
+let lang = 'ar', allRows = [];
+const $ = (s) => document.querySelector(s);
+
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function applyLang() {
+  const t = tr[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = lang === 'ar' ? 'لوحة الإدارة | نانالي' : 'Admin Panel | Nanali';
+  document.querySelectorAll('[data-i]').forEach((el) => {
+    const val = t[el.dataset.i];
+    if (typeof val === 'string') el.textContent = val;
+  });
+  document.querySelectorAll('[data-ph]').forEach((el) => {
+    el.placeholder = t[el.dataset.ph] || '';
+  });
+  $('#langBtn').textContent = lang === 'ar' ? 'EN' : 'عربي';
+  renderTable();
+}
+
+function daysLeft(createdAt) {
+  const ts = new Date(createdAt).getTime();
+  if (!Number.isFinite(ts)) return 21;
+  return Math.max(0, Math.ceil((ts + LISTING_DURATION_MS - Date.now()) / 86400000));
+}
+
+function effectiveStatus(row) {
+  if (row.status === 'expired') return 'expired';
+  if (row.status === 'published' && daysLeft(row.created_at) === 0) return 'expired';
+  return row.status || 'draft';
+}
+
+function formatPrice(row) {
+  const raw = String(row.price_display ?? row.price ?? '').trim();
+  const hasCurrency = /جنيه|ج\.م|egp|usd|\$|€|قابل/i.test(raw);
+  const digits = raw.replace(/[\s,٬]/g, '');
+  if (/^\d+(\.\d{1,2})?$/.test(digits)) {
+    const n = Number(digits);
+    const num = n.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
+    return hasCurrency ? num : `${num} ${lang === 'ar' ? 'جنيه' : 'EGP'}`;
+  }
+  return raw ? (hasCurrency ? raw : `${raw} ${lang === 'ar' ? 'جنيه' : 'EGP'}`) : '—';
+}
+
+function renderStats() {
+  const total = allRows.length;
+  let active = 0, expiring = 0, expired = 0;
+  for (const r of allRows) {
+    const st = effectiveStatus(r);
+    const left = daysLeft(r.created_at);
+    if (st === 'published') {
+      active++;
+      if (left <= 5) expiring++;
+    } else if (st === 'expired') {
+      expired++;
+    }
+  }
+  $('#statTotal').textContent = total;
+  $('#statActive').textContent = active;
+  $('#statExpiring').textContent = expiring;
+  $('#statExpired').textContent = expired;
+}
+
+function renderTable() {
+  const t = tr[lang];
+  const q = $('#qInput').value.trim().toLowerCase();
+  const cat = $('#catFilter').value;
+  const stF = $('#statusFilter').value;
+
+  const filtered = allRows.filter((r) => {
+    const st = effectiveStatus(r);
+    if (cat !== 'all' && r.category !== cat) return false;
+    if (stF !== 'all' && st !== stF) return false;
+    if (q) {
+      const hay = `${r.title} ${r.city} ${r.contact_phone || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const body = $('#rowsBody');
+  body.replaceChildren();
+  $('#emptyState').hidden = filtered.length > 0;
+
+  for (const r of filtered) {
+    const st = effectiveStatus(r);
+    const left = daysLeft(r.created_at);
+    const trEl = document.createElement('tr');
+
+    const tdItem = document.createElement('td');
+    const wrap = document.createElement('div');
+    wrap.className = 'item-cell';
+    const img = document.createElement('img');
+    img.className = 'thumb';
+    img.src = r.image_urls?.[0] || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=200&q=60';
+    img.alt = '';
+    const meta = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'item-title';
+    title.textContent = r.title;
+    const sub = document.createElement('div');
+    sub.className = 'item-sub';
+    sub.textContent = `${r.city}${r.contact_phone ? ' · ' + r.contact_phone : ''}`;
+    meta.append(title, sub);
+    wrap.append(img, meta);
+    tdItem.append(wrap);
+
+    const tdCat = document.createElement('td');
+    tdCat.textContent = t[r.category] || r.category;
+
+    const tdPrice = document.createElement('td');
+    tdPrice.textContent = formatPrice(r);
+
+    const tdValid = document.createElement('td');
+    tdValid.textContent = st === 'expired' ? t.expiredLabel : t.daysLeft(left);
+
+    const tdStatus = document.createElement('td');
+    const pill = document.createElement('span');
+    pill.className = `pill ${st}`;
+    pill.textContent = t[st] || st;
+    tdStatus.append(pill);
+
+    const tdAct = document.createElement('td');
+    const act = document.createElement('div');
+    act.className = 'row-actions';
+
+    if (st !== 'published') {
+      const pubBtn = document.createElement('button');
+      pubBtn.className = 'btn btn-primary';
+      pubBtn.textContent = t.publish;
+      pubBtn.onclick = () => updateStatus(r.id, 'published');
+      act.append(pubBtn);
+    } else {
+      const hideBtn = document.createElement('button');
+      hideBtn.className = 'btn';
+      hideBtn.textContent = t.hide;
+      hideBtn.onclick = () => updateStatus(r.id, 'draft');
+      act.append(hideBtn);
+    }
+
+    const renewBtn = document.createElement('button');
+    renewBtn.className = 'btn btn-amber';
+    renewBtn.textContent = t.renew;
+    renewBtn.onclick = () => renewListing(r.id);
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn btn-danger';
+    delBtn.textContent = t.del;
+    delBtn.onclick = () => deleteListing(r.id);
+
+    act.append(renewBtn, delBtn);
+    tdAct.append(act);
+
+    trEl.append(tdItem, tdCat, tdPrice, tdValid, tdStatus, tdAct);
+    body.append(trEl);
+  }
+}
+
+async function loadListings() {
+  const { data, error } = await sb
+    .from('listings')
+    .select('id,owner_id,category,title,city,price,price_display,contact_phone,image_urls,status,created_at')
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error) {
+    toast(error.message);
+    return;
+  }
+  allRows = data || [];
+  renderStats();
+  renderTable();
+}
+
+async function updateStatus(id, status) {
+  const { error } = await sb.from('listings').update({ status }).eq('id', id);
+  if (error) return toast(error.message);
+  toast(lang === 'ar' ? 'تم تحديث الحالة' : 'Status updated');
+  await loadListings();
+}
+
+async function renewListing(id) {
+  const { error } = await sb
+    .from('listings')
+    .update({ status: 'published', created_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) return toast(error.message);
+  toast(lang === 'ar' ? 'تم تجديد الإعلان ٣ أسابيع' : 'Listing renewed for 3 weeks');
+  await loadListings();
+}
+
+async function deleteListing(id) {
+  if (!confirm(tr[lang].confirmDel)) return;
+  const { error } = await sb.from('listings').delete().eq('id', id);
+  if (error) return toast(error.message);
+  toast(lang === 'ar' ? 'تم حذف الإعلان' : 'Listing deleted');
+  await loadListings();
+}
+
+$('#expireNowBtn').onclick = async () => {
+  const btn = $('#expireNowBtn');
+  btn.disabled = true;
+  const { data, error } = await sb.rpc('expire_old_listings');
+  btn.disabled = false;
+  if (error) return toast(error.message);
+  toast(lang === 'ar' ? `تم إنهاء ${data ?? 0} إعلان منتهي` : `Expired ${data ?? 0} old listings`);
+  await loadListings();
+};
+
+$('#refreshBtn').onclick = loadListings;
+$('#qInput').oninput = renderTable;
+$('#catFilter').onchange = renderTable;
+$('#statusFilter').onchange = renderTable;
+$('#clearFilters').onclick = () => {
+  $('#qInput').value = '';
+  $('#catFilter').value = 'all';
+  $('#statusFilter').value = 'all';
+  renderTable();
+};
+$('#langBtn').onclick = () => {
+  lang = lang === 'ar' ? 'en' : 'ar';
+  applyLang();
+};
+
+async function syncAuth(session) {
+  const user = session?.user || null;
+  const isAdmin = user?.app_metadata?.role === 'admin';
+  if (user && isAdmin) {
+    $('#loginView').hidden = true;
+    $('#dashView').hidden = false;
+    $('#logoutBtn').hidden = false;
+    $('#adminIdentity').textContent = `${user.email}`;
+    await loadListings();
+  } else {
+    $('#loginView').hidden = false;
+    $('#dashView').hidden = true;
+    $('#logoutBtn').hidden = true;
+    if (user && !isAdmin) {
+      $('#loginStatus').className = 'status-msg err';
+      $('#loginStatus').textContent = tr[lang].notAdmin;
+    }
+  }
+}
+
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $('#loginSubmit');
+  btn.disabled = true;
+  $('#loginStatus').textContent = '';
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: $('#email').value.trim(),
+    password: $('#password').value
+  });
+  btn.disabled = false;
+  if (error) {
+    $('#loginStatus').className = 'status-msg err';
+    $('#loginStatus').textContent = error.message;
+    return;
+  }
+  await syncAuth(data.session);
+};
+
+$('#logoutBtn').onclick = async () => {
+  await sb.auth.signOut();
+  $('#loginStatus').textContent = '';
+  await syncAuth(null);
+};
+
+sb.auth.onAuthStateChange((_event, session) => syncAuth(session));
+const { data: { session } } = await sb.auth.getSession();
+applyLang();
+await syncAuth(session);
+</script>
+</body>
+</html>
