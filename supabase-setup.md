@@ -13,7 +13,7 @@ Published listings become hidden from public queries exactly 21 days after creat
 ## Apply and finish setup
 
 1. Open the Nanali project in Supabase and verify it still reports **Healthy**.
-2. Review `supabase-schema.sql`; running it changes schema and row-level and storage access policies, enables `pg_cron`, and creates a scheduled job.
+2. Review `supabase-schema.sql`; running it changes schema and row-level and storage access policies, then creates or updates the scheduled expiry job. The extension must already be enabled.
 3. Confirm `pg_cron` is enabled in Integrations → Cron, then run the SQL in SQL Editor. Supabase's Cron system is built on `pg_cron`; see the [official Supabase Cron guide](https://supabase.com/docs/guides/cron) and [installation instructions](https://supabase.com/docs/guides/cron/install).
 4. In Authentication → URL Configuration, set Site URL and redirect URL to `https://nohamady1610-afk.github.io/nanali-website/`.
 5. In Authentication → Users, assign `app_metadata.role = admin` to the trusted administrator account. Do not use editable user metadata for admin access. Never put service-role keys in browser code.
