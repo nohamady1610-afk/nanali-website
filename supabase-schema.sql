@@ -47,15 +47,16 @@ drop policy if exists "Admins can view all listings" on public.listings;
 drop policy if exists "Admins can update any listing" on public.listings;
 drop policy if exists "Admins can delete any listing" on public.listings;
 
+-- Public visibility ends exactly 21 days after creation.
 create policy "Anyone can read published listings"
   on public.listings for select
-  using (status = 'published');
+  using (status = 'published' and created_at > now() - interval '21 days');
 
 create policy "Owners can read their own listings"
   on public.listings for select to authenticated
   using (auth.uid() = owner_id);
 
--- New submissions require explicit rights confirmation and cannot self-publish.
+-- New submissions require rights confirmation and cannot self-publish.
 create policy "Owners can create their own listings"
   on public.listings for insert to authenticated
   with check (
@@ -111,7 +112,7 @@ create trigger listings_admin_status_only
 before update of status on public.listings
 for each row execute function public.prevent_owner_listing_status_change();
 
--- Published listing photos are public; each account can write only to its own folder.
+-- Public listing photos; writes stay inside a user-specific folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('listing-images', 'listing-images', true, 5242880, array['image/jpeg','image/png','image/webp','image/avif'])
 on conflict (id) do update
@@ -153,29 +154,40 @@ create policy "Users delete own listing images"
     and (storage.foldername(name))[1] = auth.uid()::text
   );
 
--- Admin-only cleanup. Schedule this function after deployment if automatic expiry is needed.
-create or replace function public.expire_old_listings()
+-- Install Supabase's supported Postgres job scheduler for automatic archiving.
+create extension if not exists pg_cron with schema pg_catalog;
+grant usage on schema cron to postgres;
+grant all privileges on all tables in schema cron to postgres;
+
+-- The scheduled worker uses this restricted function; browser roles cannot call it.
+create or replace function public.archive_expired_listings()
 returns integer
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
-  expired_count integer;
+  archived_count integer;
 begin
-  if coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') <> 'admin' then
-    raise exception 'Administrator access required';
-  end if;
-
   update public.listings
      set status = 'archived', updated_at = now()
    where status = 'published'
-     and created_at < now() - interval '21 days';
+     and created_at <= now() - interval '21 days';
 
-  get diagnostics expired_count = row_count;
-  return expired_count;
+  get diagnostics archived_count = row_count;
+  return archived_count;
 end;
 $$;
 
-revoke all on function public.expire_old_listings() from public;
-grant execute on function public.expire_old_listings() to authenticated;
+revoke all on function public.archive_expired_listings() from public, anon, authenticated;
+grant execute on function public.archive_expired_listings() to postgres;
+
+-- Named schedules are upserted when this migration is rerun.
+select cron.schedule(
+  'nanali-expire-listings',
+  '*/15 * * * *',
+  'select public.archive_expired_listings();'
+);
+
+-- Archive any already-expired published rows now.
+select public.archive_expired_listings();
