@@ -156,8 +156,6 @@ create policy "Users delete own listing images"
 
 -- Install Supabase's supported Postgres job scheduler for automatic archiving.
 create extension if not exists pg_cron with schema pg_catalog;
-grant usage on schema cron to postgres;
-grant all privileges on all tables in schema cron to postgres;
 
 -- The scheduled worker uses this restricted function; browser roles cannot call it.
 create or replace function public.archive_expired_listings()
